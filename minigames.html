@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мини-игры</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1f2328;--muted:#6b7280;--accent:#4f46e5;--accent2:#e11d48;--line:#e5e7eb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14151a;--card:#1e2028;--text:#eceef2;--muted:#9aa0ab;--accent:#818cf8;--accent2:#fb7185;--line:#2c2f3a}}
+:root[data-theme="dark"]{--bg:#14151a;--card:#1e2028;--text:#eceef2;--muted:#9aa0ab;--accent:#818cf8;--accent2:#fb7185;--line:#2c2f3a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:20px 14px}
+main{width:100%;max-width:420px}
+h1{font-size:26px;margin:0 0 4px;text-align:center}
+.sub{color:var(--muted);text-align:center;margin:0 0 18px}
+nav{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
+nav button{flex:1 1 auto;border:0;background:none;color:var(--muted);padding:9px 10px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
+.status{min-height:26px;font-weight:600;margin:0 0 14px}
+.btn{border:0;background:var(--accent);color:#fff;padding:12px 22px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 auto 16px;max-width:300px}
+.cell{aspect-ratio:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;font-size:44px;font-weight:700;cursor:pointer;color:var(--text)}
+.cell.x{color:var(--accent)}.cell.o{color:var(--accent2)}
+input{width:100%;font-size:20px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);text-align:center;margin-bottom:12px}
+.big{font-size:64px;font-weight:800;margin:6px 0}
+.tap{width:170px;height:170px;border-radius:50%;border:0;background:var(--accent2);color:#fff;font-size:22px;font-weight:700;cursor:pointer;margin:10px 0 16px;user-select:none;touch-action:manipulation}
+.tap:active{transform:scale(.96)}
+.hidden{display:none}
+.small{color:var(--muted);font-size:14px}
+/* Memory */
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 auto 16px;max-width:320px}
+.mc{aspect-ratio:1;border:1px solid var(--line);background:var(--accent);color:var(--text);border-radius:12px;font-size:32px;cursor:pointer;padding:0;transition:transform .15s}
+.mc.open{background:var(--bg)}
+.mc.done{background:var(--bg);opacity:.45;cursor:default}
+/* Snake */
+#scv{display:block;margin:0 auto 12px;width:100%;max-width:300px;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;justify-content:center;margin:0 auto 14px}
+.pad button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;font-size:22px;cursor:pointer;touch-action:manipulation}
+.pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+/* 2048 */
+.g48{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 auto 14px;max-width:320px;background:var(--line);padding:6px;border-radius:14px;touch-action:none;user-select:none}
+.t{aspect-ratio:1;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;color:#fff}
+/* RPS */
+.rps{display:flex;gap:10px;justify-content:center;margin:0 0 16px}
+.rps button{width:84px;height:84px;font-size:40px;border:1px solid var(--line);background:var(--bg);border-radius:16px;cursor:pointer;touch-action:manipulation}
+.rps button:active{transform:scale(.95)}
+.rps button.sel{border-color:var(--accent);background:var(--card)}
+.rps button:disabled{opacity:.55;cursor:default}
+.arena{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:0 0 18px}
+.side{flex:1;max-width:130px}
+.vs{align-self:center;font-weight:800;color:var(--muted);font-size:14px;padding-bottom:18px}
+.hand{height:104px;border-radius:18px;background:var(--bg);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:54px;margin-bottom:6px;transition:border-color .2s,box-shadow .2s,opacity .2s}
+.hand.shake{animation:shake .28s infinite;border-color:var(--accent);border-style:dashed}
+.hand.pop{animation:pop .4s ease-out}
+.hand.win{border-color:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.25)}
+.hand.lose{border-color:var(--accent2);opacity:.6}
+@keyframes shake{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-9px) rotate(-7deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(7px) rotate(7deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* Reaction */
+.react{height:200px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:700;cursor:pointer;margin-bottom:14px;user-select:none;touch-action:manipulation;padding:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎮 Мини-игры</h1>
+<p class="sub">Выбери игру и играй</p>
+<nav>
+<button class="on" data-t="ttt">Крестики-нолики</button>
+<button data-t="guess">Угадай число</button>
+<button data-t="click">Кликер</button>
+<button data-t="mem">Память</button>
+<button data-t="snake">Змейка</button>
+<button data-t="g48">2048</button>
+<button data-t="rps">Камень-ножницы</button>
+<button data-t="react">Реакция</button>
+</nav>
+
+<section id="ttt" class="card">
+<p class="status" id="tstat">Твой ход: ✕</p>
+<div class="board" id="board"></div>
+<button class="btn" id="treset">Новая игра</button>
+<p class="small">Счёт — ты: <b id="sw">0</b> · компьютер: <b id="sl">0</b></p>
+</section>
+
+<section id="guess" class="card hidden">
+<p class="status" id="gstat">Я загадал число от 1 до 100</p>
+<input id="gin" type="number" inputmode="numeric" min="1" max="100" placeholder="Твоё число">
+<button class="btn" id="gbtn">Проверить</button>
+<p class="small" id="gtry">Попыток: 0</p>
+</section>
+
+<section id="click" class="card hidden">
+<p class="status" id="cstat">Жми как можно быстрее за 10 секунд</p>
+<div class="big" id="cscore">0</div>
+<p class="small">Время: <b id="ctime">10</b> с · Рекорд: <b id="cbest">0</b></p>
+<button class="tap" id="ctap">Старт</button>
+</section>
+
+<section id="mem" class="card hidden">
+<p class="status" id="mstat">Найди все пары</p>
+<div class="mem" id="mboard"></div>
+<button class="btn" id="mreset">Заново</button>
+<p class="small">Ходов: <b id="mmoves">0</b> · Рекорд: <b id="mbest">—</b></p>
+</section>
+
+<section id="snake" class="card hidden">
+<p class="status" id="sstat">Нажми «Старт» и управляй стрелками или свайпом</p>
+<canvas id="scv" width="600" height="600"></canvas>
+<div class="pad">
+<button class="u" data-d="u">▲</button><button class="l" data-d="l">◀</button><button class="d" data-d="d">▼</button><button class="r" data-d="r">▶</button>
+</div>
+<button class="btn" id="sstart">Старт</button>
+<p class="small">Счёт: <b id="sscore">0</b> · Рекорд: <b id="sbest">0</b></p>
+</section>
+
+<section id="g48" class="card hidden">
+<p class="status" id="g48stat">Объединяй плитки — свайпы или стрелки</p>
+<div class="g48" id="g48b"></div>
+<button class="btn" id="g48reset">Новая игра</button>
+<p class="small">Счёт: <b id="g48score">0</b> · Рекорд: <b id="g48best">0</b></p>
+</section>
+
+<section id="rps" class="card hidden">
+<p class="status" id="rstat">Выбери свой ход</p>
+<div class="arena">
+<div class="side"><div class="hand" id="hme">❔</div><div class="small">Ты</div></div>
+<div class="vs">VS</div>
+<div class="side"><div class="hand" id="hcpu">❔</div><div class="small">Компьютер</div></div>
+</div>
+<div class="rps">
+<button data-m="0" aria-label="Камень">✊</button>
+<button data-m="1" aria-label="Бумага">✋</button>
+<button data-m="2" aria-label="Ножницы">✌️</button>
+</div>
+<p class="small">Побед: <b id="rw">0</b> · Ничьих: <b id="rd">0</b> · Поражений: <b id="rl">0</b></p>
+</section>
+
+<section id="react" class="card hidden">
+<p class="status" id="restat">Проверь свою реакцию</p>
+<div class="react" id="rarea" style="background:var(--accent)">Нажми, чтобы начать</div>
+<p class="small">Последний: <b id="rlastms">—</b> · Лучший: <b id="rbest">—</b></p>
+</section>
+</main>
+
+<script>
+// Tabs
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('main section.card').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.t));
+  if(b.dataset.t!=='snake')sStop();
+  if(b.dataset.t!=='react')rStop();
+});
+const visible=id=>!document.getElementById(id).classList.contains('hidden');
+// Swipe helper
+function onSwipe(el,cb){
+  let sx0,sy0;
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];sx0=t.clientX;sy0=t.clientY},{passive:true});
+  el.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0],dx=t.clientX-sx0,dy=t.clientY-sy0;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    cb(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'))});
+}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// Tic-tac-toe
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let bd,over,wins=0,losses=0;
+const boardEl=document.getElementById('board'),tstat=document.getElementById('tstat');
+const cells=[...Array(9)].map((_,i)=>{const c=document.createElement('button');c.className='cell';c.onclick=()=>play(i);boardEl.appendChild(c);return c});
+function winner(b){for(const[a,c,d]of L)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return b.every(Boolean)?'draw':null}
+function draw(){cells.forEach((c,i)=>{c.textContent=bd[i]==='X'?'✕':bd[i]==='O'?'◯':'';c.className='cell '+(bd[i]==='X'?'x':bd[i]==='O'?'o':'')})}
+function finish(w){over=true;if(w==='X'){wins++;tstat.textContent='Ты победил! 🎉'}else if(w==='O'){losses++;tstat.textContent='Компьютер победил 🤖'}else tstat.textContent='Ничья 🤝';
+  document.getElementById('sw').textContent=wins;document.getElementById('sl').textContent=losses}
+function pick(){
+  const find=p=>{for(const l of L){const v=l.map(i=>bd[i]);if(v.filter(x=>x===p).length===2&&v.includes(null)){return l[v.indexOf(null)]}}return -1};
+  let m=find('O');if(m<0)m=find('X');
+  if(m<0&&!bd[4])m=4;
+  if(m<0){const e=bd.map((v,i)=>v?-1:i).filter(i=>i>=0);m=e[Math.floor(Math.random()*e.length)]}
+  return m}
+function play(i){
+  if(over||bd[i])return;
+  bd[i]='X';draw();let w=winner(bd);if(w)return finish(w);
+  bd[pick()]='O';draw();w=winner(bd);if(w)return finish(w);
+  tstat.textContent='Твой ход: ✕'}
+function tnew(){bd=Array(9).fill(null);over=false;tstat.textContent='Твой ход: ✕';draw()}
+document.getElementById('treset').onclick=tnew;tnew();
+
+// Guess the number
+let secret,tries;
+const gstat=document.getElementById('gstat'),gin=document.getElementById('gin'),gbtn=document.getElementById('gbtn');
+function gnew(){secret=1+Math.floor(Math.random()*100);tries=0;gstat.textContent='Я загадал число от 1 до 100';document.getElementById('gtry').textContent='Попыток: 0';gin.value='';gbtn.textContent='Проверить';gin.disabled=false}
+function gcheck(){
+  if(gin.disabled){gnew();return}
+  const n=parseInt(gin.value,10);
+  if(!n||n<1||n>100){gstat.textContent='Введи число от 1 до 100';return}
+  tries++;document.getElementById('gtry').textContent='Попыток: '+tries;
+  if(n===secret){gstat.textContent='Верно! 🎉 Ты угадал за '+tries;gbtn.textContent='Играть снова';gin.disabled=true}
+  else gstat.textContent=n<secret?'Больше ⬆️':'Меньше ⬇️';
+  gin.value='';gin.focus()}
+gbtn.onclick=gcheck;gin.onkeydown=e=>{if(e.key==='Enter')gcheck()};gnew();
+
+// Clicker
+let score=0,left=10,timer=null,best=0;
+const tap=document.getElementById('ctap'),cs=document.getElementById('cscore'),ct=document.getElementById('ctime');
+tap.onclick=()=>{
+  if(!timer){score=0;left=10;cs.textContent=0;ct.textContent=10;document.getElementById('cstat').textContent='Жми!';tap.textContent='Жми!';
+    timer=setInterval(()=>{left--;ct.textContent=left;if(left<=0){clearInterval(timer);timer=null;
+      if(score>best){best=score;document.getElementById('cbest').textContent=best}
+      document.getElementById('cstat').textContent='Готово! Результат: '+score;tap.textContent='Ещё раз'}},1000)}
+  score++;cs.textContent=score};
+
+// Memory
+const EM=['🍎','🍌','🍇','🍓','🍒','🍋','🥝','🍉'];
+let mcards,mfirst,mlock,mmoves,mfound,mbest=null;
+const mboard=document.getElementById('mboard'),mstat=document.getElementById('mstat');
+function mnew(){
+  mcards=[...EM,...EM].map((e,i)=>({e,id:i})).sort(()=>Math.random()-.5);
+  mfirst=null;mlock=false;mmoves=0;mfound=0;
+  document.getElementById('mmoves').textContent=0;mstat.textContent='Найди все пары';
+  mboard.innerHTML='';
+  mcards.forEach((c,i)=>{const b=document.createElement('button');b.className='mc';b.onclick=()=>mflip(i);c.el=b;mboard.appendChild(b)});
+}
+function mflip(i){
+  const c=mcards[i];
+  if(mlock||c.open||c.done)return;
+  c.open=true;c.el.classList.add('open');c.el.textContent=c.e;
+  if(mfirst===null){mfirst=i;return}
+  const a=mcards[mfirst];mfirst=null;mmoves++;
+  document.getElementById('mmoves').textContent=mmoves;
+  if(a.e===c.e){
+    a.done=c.done=true;a.el.classList.add('done');c.el.classList.add('done');mfound++;
+    if(mfound===EM.length){
+      mstat.textContent='Все пары найдены! 🎉';
+      if(mbest===null||mmoves<mbest){mbest=mmoves;document.getElementById('mbest').textContent=mbest}
+    }
+  }else{
+    mlock=true;
+    setTimeout(()=>{[a,c].forEach(x=>{x.open=false;x.el.classList.remove('open');x.el.textContent=''});mlock=false},700);
+  }
+}
+document.getElementById('mreset').onclick=mnew;mnew();
+
+// Snake
+const N=15,CELL=40,SPEED=140,scv=document.getElementById('scv'),sctx=scv.getContext('2d'),sstat=document.getElementById('sstat');
+let snake,prev,sdir,sq=[],sfood,sbul=[],stimer=null,sscore=0,sbest=0,sdead=false,slast=0;
+function sPlaceFood(){
+  let p;do{p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===p.x&&s.y===p.y));
+  sfood=p}
+function sStop(){if(stimer){clearInterval(stimer);stimer=null}}
+function sInit(){
+  snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}];prev=snake.map(s=>({...s}));
+  sdir={x:1,y:0};sq=[];sbul=[];sdead=false;sscore=0;slast=performance.now();
+  document.getElementById('sscore').textContent=0;sPlaceFood()}
+function sTick(){
+  if(sq.length)sdir=sq.shift();
+  const h={x:snake[0].x+sdir.x,y:snake[0].y+sdir.y};
+  const eat=h.x===sfood.x&&h.y===sfood.y;
+  const body=eat?snake:snake.slice(0,-1);
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N||body.some(s=>s.x===h.x&&s.y===h.y)){
+    sStop();sdead=true;sstat.textContent='Игра окончена! Счёт: '+sscore;
+    document.getElementById('sstart').textContent='Ещё раз';return}
+  prev=snake.map(s=>({...s}));
+  snake.unshift(h);
+  sbul=sbul.map(a=>a+1);
+  if(eat){sscore++;sbul.push(0);document.getElementById('sscore').textContent=sscore;
+    if(sscore>sbest){sbest=sscore;document.getElementById('sbest').textContent=sbest}
+    sPlaceFood()}
+  else snake.pop();
+  slast=performance.now()}
+function sStart(){
+  sStop();sInit();sstat.textContent='Поехали!';
+  document.getElementById('sstart').textContent='Заново';
+  stimer=setInterval(sTick,SPEED)}
+const DIRS={u:{x:0,y:-1},d:{x:0,y:1},l:{x:-1,y:0},r:{x:1,y:0}};
+function sTurn(k){
+  if(!stimer)return;
+  const d=DIRS[k],last=sq.length?sq[sq.length-1]:sdir;
+  if((d.x===-last.x&&d.y===-last.y)||(d.x===last.x&&d.y===last.y))return;
+  if(sq.length<2)sq.push(d)}
+document.getElementById('sstart').onclick=sStart;
+document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>sTurn(b.dataset.d));
+onSwipe(scv,sTurn);
+
+// --- Snake rendering: smooth body line, tapered tail, pattern, head with eyes/tongue ---
+function chaikin(P,it){
+  for(;it>0;it--){const Q=[P[0]];
+    for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];
+      Q.push({x:.75*a.x+.25*b.x,y:.75*a.y+.25*b.y},{x:.25*a.x+.75*b.x,y:.25*a.y+.75*b.y})}
+    Q.push(P[P.length-1]);P=Q}
+  return P}
+function sPath(t){
+  const n=snake.length,c=p=>({x:(p.x+.5)*CELL,y:(p.y+.5)*CELL});
+  const lerp=(a,b)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  let P=[c(lerp(prev[0],snake[0]))];
+  for(let i=1;i<n-1;i++)P.push(c(snake[i]));
+  P.push(c(lerp(prev[prev.length-1],snake[n-1])));
+  const R=[P[0]];
+  for(let i=1;i<P.length;i++)if(Math.hypot(P[i].x-R[R.length-1].x,P[i].y-R[R.length-1].y)>.5)R.push(P[i]);
+  return R.length>1?chaikin(R,3):R}
+function sSample(P,step){
+  const S=[{x:P[0].x,y:P[0].y,s:0}];let s=0,next=step;
+  for(let i=0;i<P.length-1;i++){
+    const a=P[i],b=P[i+1],d=Math.hypot(b.x-a.x,b.y-a.y);
+    while(next<=s+d){const u=(next-s)/d;S.push({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,s:next});next+=step}
+    s+=d}
+  return{S,L:s}}
+function sApple(now){
+  const x=(sfood.x+.5)*CELL,y=(sfood.y+.5)*CELL,k=1+.04*Math.sin(now/260),r=CELL*.38*k;
+  sctx.fillStyle='rgba(0,0,0,.18)';sctx.beginPath();sctx.ellipse(x+3,y+r*.9,r*.9,r*.35,0,0,7);sctx.fill();
+  const g=sctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r*1.1);
+  g.addColorStop(0,'#ff8a8a');g.addColorStop(.45,'#e11d2e');g.addColorStop(1,'#8f0f1c');
+  sctx.fillStyle=g;sctx.beginPath();
+  sctx.arc(x-r*.28,y,r*.78,0,7);sctx.arc(x+r*.28,y,r*.78,0,7);sctx.fill();
+  sctx.fillStyle='rgba(255,255,255,.55)';sctx.beginPath();sctx.ellipse(x-r*.4,y-r*.35,r*.2,r*.12,-.6,0,7);sctx.fill();
+  sctx.strokeStyle='#6b3f1d';sctx.lineWidth=3;sctx.lineCap='round';
+  sctx.beginPath();sctx.moveTo(x,y-r*.55);sctx.quadraticCurveTo(x+2,y-r*1.05,x+r*.2,y-r*1.15);sctx.stroke();
+  sctx.fillStyle='#22a23a';sctx.beginPath();sctx.ellipse(x+r*.55,y-r*.95,r*.42,r*.2,-.5,0,7);sctx.fill()}
+function sHead(S,now){
+  const k=Math.min(7,S.length-1),a=S[0],b=S[k];
+  let ang=Math.atan2(a.y-b.y,a.x-b.x);
+  if(S.length<2||(a.x===b.x&&a.y===b.y))ang=Math.atan2(sdir.y,sdir.x);
+  sctx.save();sctx.translate(a.x,a.y);sctx.rotate(ang);
+  const U=CELL*1.15;
+  if(!sdead&&Math.sin(now/230)>.55){ // flicking tongue
+    sctx.strokeStyle='#e11d48';sctx.lineWidth=3;sctx.lineCap='round';
+    sctx.beginPath();sctx.moveTo(U*.45,0);sctx.lineTo(U*.85,0);
+    sctx.moveTo(U*.85,0);sctx.lineTo(U*1.05,-U*.1);sctx.moveTo(U*.85,0);sctx.lineTo(U*1.05,U*.1);sctx.stroke()}
+  const shape=()=>{sctx.beginPath();
+    sctx.moveTo(-U*.35,-U*.4);
+    sctx.bezierCurveTo(U*.1,-U*.58,U*.5,-U*.4,U*.62,-U*.1);
+    sctx.quadraticCurveTo(U*.68,0,U*.62,U*.1);
+    sctx.bezierCurveTo(U*.5,U*.4,U*.1,U*.58,-U*.35,U*.4);
+    sctx.closePath()};
+  shape();sctx.fillStyle='hsl(145 60% 14%)';sctx.lineWidth=5;sctx.strokeStyle='hsl(145 60% 14%)';sctx.stroke();
+  const hg=sctx.createLinearGradient(0,-U*.5,0,U*.5);
+  hg.addColorStop(0,'hsl(138 55% 36%)');hg.addColorStop(.5,'hsl(138 58% 50%)');hg.addColorStop(1,'hsl(138 55% 36%)');
+  shape();sctx.fillStyle=hg;sctx.fill();
+  sctx.fillStyle='hsl(150 60% 20% / .55)'; // head marking
+  sctx.beginPath();sctx.moveTo(-U*.2,0);sctx.lineTo(U*.12,-U*.14);sctx.lineTo(U*.34,0);sctx.lineTo(U*.12,U*.14);sctx.closePath();sctx.fill();
+  sctx.fillStyle='rgba(0,0,0,.55)'; // nostrils
+  sctx.beginPath();sctx.arc(U*.5,-U*.1,U*.03,0,7);sctx.arc(U*.5,U*.1,U*.03,0,7);sctx.fill();
+  for(const sd of[-1,1]){ // eyes
+    const ex=U*.2,ey=sd*U*.27;
+    if(sdead){sctx.strokeStyle='#111';sctx.lineWidth=2.5;sctx.beginPath();
+      sctx.moveTo(ex-5,ey-5);sctx.lineTo(ex+5,ey+5);sctx.moveTo(ex+5,ey-5);sctx.lineTo(ex-5,ey+5);sctx.stroke()}
+    else{
+      sctx.fillStyle='#111';sctx.beginPath();sctx.arc(ex,ey,U*.15,0,7);sctx.fill();
+      sctx.fillStyle='#fde047';sctx.beginPath();sctx.arc(ex,ey,U*.125,0,7);sctx.fill();
+      sctx.fillStyle='#0b0b0b';sctx.beginPath();sctx.ellipse(ex+1,ey,U*.03,U*.1,0,0,7);sctx.fill();
+      sctx.fillStyle='rgba(255,255,255,.85)';sctx.beginPath();sctx.arc(ex-U*.04,ey-U*.04,U*.025,0,7);sctx.fill()}}
+  sctx.restore()}
+function sRender(t,now){
+  const W=N*CELL;
+  sctx.fillStyle=css('--bg');sctx.fillRect(0,0,W,W);
+  sctx.fillStyle='rgba(128,128,128,.09)';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if((x+y)%2)sctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+  sApple(now);
+  const P=sPath(t);
+  if(P.length<2)return;
+  const{S,L}=sSample(P,2);
+  const base=CELL*.42;
+  const rad=(s)=>{
+    let u=Math.max(0,(s/L-.6)/.4);
+    let r=base*(1-.72*Math.pow(u,1.7));
+    if(s<CELL*.6)r*=.88+.12*(s/(CELL*.6));
+    for(const age of sbul){const d=s-(age+t-1)*CELL;r+=base*.28*Math.exp(-(d*d)/(CELL*CELL*.3))}
+    return r};
+  sbul=sbul.filter(a=>(a+t-1)*CELL<L+CELL);
+  const R=S.map(p=>rad(p.s));
+  // shadow
+  sctx.fillStyle='rgba(0,0,0,.14)';
+  for(let i=S.length-1;i>=0;i--){sctx.beginPath();sctx.arc(S[i].x+3,S[i].y+4,R[i]+1,0,7);sctx.fill()}
+  // outline
+  sctx.fillStyle='hsl(145 60% 14%)';
+  for(let i=S.length-1;i>=0;i--){sctx.beginPath();sctx.arc(S[i].x,S[i].y,R[i]+2.5,0,7);sctx.fill()}
+  // body fill, tail -> head
+  for(let i=S.length-1;i>=0;i--){
+    const f=S[i].s/L;
+    sctx.fillStyle='hsl('+(140-12*f)+' 58% '+(48-16*f)+'%)';
+    sctx.beginPath();sctx.arc(S[i].x,S[i].y,R[i],0,7);sctx.fill()}
+  // belly-to-back shading + pattern
+  for(let i=S.length-2;i>=1;i--){
+    const p=S[i],q=S[i+1],o=S[i-1];
+    const ang=Math.atan2(o.y-q.y,o.x-q.x);
+    const nx=-Math.sin(ang),ny=Math.cos(ang);
+    sctx.fillStyle='rgba(255,255,255,.07)';
+    sctx.beginPath();sctx.arc(p.x+nx*R[i]*.42,p.y+ny*R[i]*.42,R[i]*.4,0,7);sctx.fill();
+    if(i%11===0&&p.s>CELL*.8&&R[i]>5){
+      sctx.fillStyle='hsl(150 62% 16% / .6)';
+      sctx.beginPath();sctx.ellipse(p.x,p.y,R[i]*.34,R[i]*.62,ang,0,7);sctx.fill();
+      sctx.fillStyle='rgba(253,224,71,.5)';
+      sctx.beginPath();sctx.arc(p.x,p.y,R[i]*.12,0,7);sctx.fill()}}
+  sHead(S,now);
+  if(sdead){sctx.fillStyle='rgba(0,0,0,.2)';sctx.fillRect(0,0,W,W)}}
+function sLoop(now){
+  requestAnimationFrame(sLoop);
+  if(!visible('snake'))return;
+  const t=(sdead||!stimer)?1:Math.max(0,Math.min(1,(now-slast)/SPEED));
+  sRender(t,now)}
+sInit();requestAnimationFrame(sLoop);
+
+// 2048
+let g,g48score=0,g48best=0,g48over=false,g48won=false;
+const g48b=document.getElementById('g48b'),g48stat=document.getElementById('g48stat');
+const g48cells=[...Array(16)].map(()=>{const d=document.createElement('div');d.className='t';g48b.appendChild(d);return d});
+function g48spawn(){
+  const e=[];g.forEach((v,i)=>{if(!v)e.push(i)});
+  if(e.length)g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4}
+function g48draw(){
+  g.forEach((v,i)=>{
+    const c=g48cells[i];c.textContent=v||'';
+    c.style.background=v?`hsl(${(Math.log2(v)*38+235)%360} 62% 48%)`:'var(--bg)';
+    c.style.fontSize=v>=1024?'20px':v>=128?'24px':'28px'});
+  document.getElementById('g48score').textContent=g48score}
+function slideLine(a){
+  const f=a.filter(Boolean),r=[];let gain=0;
+  for(let i=0;i<f.length;i++){
+    if(f[i]===f[i+1]){r.push(f[i]*2);gain+=f[i]*2;i++}else r.push(f[i])}
+  while(r.length<4)r.push(0);
+  return[r,gain]}
+function g48move(k){
+  if(g48over)return;
+  let moved=false;
+  for(let i=0;i<4;i++){
+    const idx=[0,1,2,3].map(j=>(k==='l'||k==='r')?i*4+j:j*4+i);
+    if(k==='r'||k==='d')idx.reverse();
+    const line=idx.map(j=>g[j]),[nl,gain]=slideLine(line);
+    if(nl.some((v,j)=>v!==line[j]))moved=true;
+    nl.forEach((v,j)=>g[idx[j]]=v);g48score+=gain}
+  if(!moved)return;
+  g48spawn();
+  if(g48score>g48best){g48best=g48score;document.getElementById('g48best').textContent=g48best}
+  g48draw();
+  if(!g48won&&g.includes(2048)){g48won=true;g48stat.textContent='2048! 🎉 Можно играть дальше'}
+  if(g48stuck()){g48over=true;g48stat.textContent='Ходов больше нет. Счёт: '+g48score}}
+function g48stuck(){
+  if(g.includes(0))return false;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const v=g[r*4+c];
+    if(c<3&&v===g[r*4+c+1])return false;
+    if(r<3&&v===g[(r+1)*4+c])return false}
+  return true}
+function g48new(){
+  g=Array(16).fill(0);g48score=0;g48over=false;g48won=false;
+  g48stat.textContent='Объединяй плитки — свайпы или стрелки';
+  g48spawn();g48spawn();g48draw()}
+document.getElementById('g48reset').onclick=g48new;
+onSwipe(g48b,g48move);g48new();
+
+// Keyboard (arrows / WASD) for Snake and 2048
+document.addEventListener('keydown',e=>{
+  const m={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'}[e.key];
+  if(!m)return;
+  if(visible('snake')){e.preventDefault();sTurn(m)}
+  else if(visible('g48')){e.preventDefault();g48move(m)}
+});
+
+// Rock-paper-scissors
+const RE=['✊','✋','✌️'];let rw=0,rd=0,rl=0,rbusy=false;
+const hme=document.getElementById('hme'),hcpu=document.getElementById('hcpu'),rstat=document.getElementById('rstat');
+const rbtns=[...document.querySelectorAll('.rps button')];
+function restart(el,cls){el.className='hand';void el.offsetWidth;el.className='hand '+cls}
+function rpsPlay(u){
+  if(rbusy)return;rbusy=true;
+  const c=Math.floor(Math.random()*3),res=(u-c+3)%3; // 0 draw, 1 user wins, 2 cpu wins
+  rbtns.forEach(b=>{b.disabled=true;b.classList.toggle('sel',+b.dataset.m===u)});
+  hme.textContent=RE[u];restart(hme,'pop');
+  hcpu.textContent='❔';restart(hcpu,'shake');
+  rstat.textContent='Компьютер выбирает…';
+  let i=Math.floor(Math.random()*3),delay=70;
+  const reveal=()=>{
+    hcpu.textContent=RE[c];
+    restart(hcpu,'pop '+(res===2?'win':res===1?'lose':''));
+    hme.className='hand '+(res===1?'win':res===2?'lose':'');
+    if(res===0){rd++;rstat.textContent='Ничья 🤝'}
+    else if(res===1){rw++;rstat.textContent='Ты победил! 🎉'}
+    else{rl++;rstat.textContent='Компьютер победил 🤖'}
+    document.getElementById('rw').textContent=rw;
+    document.getElementById('rd').textContent=rd;
+    document.getElementById('rl').textContent=rl;
+    rbusy=false;rbtns.forEach(b=>b.disabled=false)};
+  const step=()=>{
+    if(delay>300){reveal();return}
+    i=(i+1+Math.floor(Math.random()*2))%3; // always a different hand than before
+    hcpu.textContent=RE[i];
+    delay*=1.18;setTimeout(step,delay)};
+  step()}
+rbtns.forEach(b=>b.onclick=()=>rpsPlay(+b.dataset.m));
+
+// Reaction time
+const rarea=document.getElementById('rarea'),restat=document.getElementById('restat');
+let rstate='idle',rtimer=null,rstart=0,rbest=null;
+function rStop(){clearTimeout(rtimer);rtimer=null;rstate='idle';
+  rarea.style.background='var(--accent)';rarea.textContent='Нажми, чтобы начать';restat.textContent='Проверь свою реакцию'}
+rarea.onclick=()=>{
+  if(rstate==='idle'){
+    rstate='wait';rarea.style.background='var(--accent2)';rarea.textContent='Жди зелёного…';restat.textContent='Не нажимай раньше времени';
+    rtimer=setTimeout(()=>{rstate='go';rarea.style.background='#16a34a';rarea.textContent='ЖМИ!';rstart=performance.now()},1500+Math.random()*2500)}
+  else if(rstate==='wait'){
+    clearTimeout(rtimer);rstate='idle';rarea.style.background='var(--accent)';
+    rarea.textContent='Слишком рано! Нажми, чтобы повторить';restat.textContent='Фальстарт 😅'}
+  else if(rstate==='go'){
+    const ms=Math.round(performance.now()-rstart);rstate='idle';
+    document.getElementById('rlastms').textContent=ms+' мс';
+    if(rbest===null||ms<rbest){rbest=ms;document.getElementById('rbest').textContent=ms+' мс'}
+    rarea.style.background='var(--accent)';rarea.textContent=ms+' мс — нажми ещё раз';restat.textContent='Отлично!'}};
+</script>
+</body>
+</html>
